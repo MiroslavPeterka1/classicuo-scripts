@@ -7,8 +7,9 @@
 //
 //  1) Stáhne zálohu všech scriptů (JSON soubor).
 //  2) Ve scriptech, které mají na 1. řádku knihovnu (začíná značkou), nahradí
-//     1. řádek touto verzí. Ostatních scriptů se nedotkne.
-//  Ukládání: klient ukládá script sám při každé změně textu v editoru.
+//     1. řádek touto verzí a script uloží. Ostatních scriptů se nedotkne.
+//  Ukládání: změna textu v editoru se na server sama nepropíše. Uloží ji až příkaz
+//  editoru Cmd+S / Ctrl+S (klient při něm i formátuje – to se tu dočasně vypne).
 // =============================================================================
 await (async () => {
   const KNIHOVNA = "__KNIHOVNA__";
@@ -33,6 +34,26 @@ await (async () => {
     for (let i = 0; i < 30 && ed.getModel() !== m; i++) await cekej(100);
     return ed.getModel() === m;
   };
+  // Uloží aktivní script jako stisk Cmd+S (Mac) / Ctrl+S v editoru.
+  // Příkaz klienta nejdřív formátuje dokument – formátování se na chvíli vypne.
+  const ulozit = async () => {
+    ed.focus();
+    const cil = document.activeElement;
+    const getAction = ed.getAction;
+    ed.getAction = function (id) { return id === 'editor.action.formatDocument' ? null : getAction.call(this, id); };
+    try {
+      for (const mod of [{ metaKey: true }, { ctrlKey: true }]) {
+        const dolu = new KeyboardEvent('keydown', { key: 's', code: 'KeyS', bubbles: true, cancelable: true, ...mod });
+        Object.defineProperty(dolu, 'keyCode', { get: () => 83 });
+        Object.defineProperty(dolu, 'which', { get: () => 83 });
+        cil.dispatchEvent(dolu);
+        cil.dispatchEvent(new KeyboardEvent('keyup', { key: 's', code: 'KeyS', bubbles: true, ...mod }));
+      }
+      await cekej(500);
+    } finally {
+      delete ed.getAction;
+    }
+  };
 
   const scripty = monaco.editor.getModels().filter(m => m.uri.scheme === 'file' && polozka(nazev(m)));
 
@@ -54,8 +75,10 @@ await (async () => {
     if (r1 === KNIHOVNA) { aktualni.push(n); continue; }
     if (!(await prepni(m))) { chyby.push(n + ' (nepřepnulo se)'); continue; }
     ed.executeEdits('aktualizace-knihovny', [{ range: new monaco.Range(1, 1, 1, m.getLineMaxColumn(1)), text: KNIHOVNA }]);
-    await cekej(500);
-    (m.getLineContent(1) === KNIHOVNA ? hotovo : chyby).push(n);
+    await cekej(300);
+    if (m.getLineContent(1) !== KNIHOVNA) { chyby.push(n + ' (řádek se nezměnil)'); continue; }
+    await ulozit();
+    hotovo.push(n);
   }
   if (puvodni && ed.getModel() !== puvodni) await prepni(puvodni);
   await cekej(1000);

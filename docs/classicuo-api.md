@@ -69,23 +69,28 @@ Cíl: pomocník spuštěný v konzoli prohlížeče, který aktualizuje knihovnu
 - Tlačítka okna nemají `title` ani `aria-label`. Tlačítko klávesové zkratky ukazuje text
   zkratky, nebo `Not bound`.
 - Komponenty kolem editoru: `Scripting()` → `CodeView(files, runStop, script, onChange)` →
-  `@monaco-editor/react` (`path, keepCurrentModel, onMount, onChange…`). Změna obsahu modelu
-  (i z konzole přes `editor.executeEdits`) volá `onChange`. Uživatel pozoruje, že se script
-  ukládá při každém stisku klávesy. Změna z konzole se ale sama neuloží (viz níže),
-  takže ukládání nejspíš nevisí jen na `onChange`.
-  Editor nemá vlastní akci „save“. Stav aplikace drží Jotai atomy (`hotkeysEnabledAtom`,
-  `routerInputsAtom`, `pressedKeysAtom`), klávesové zkratky obsluhují posluchače na `window`/`document`.
-- Umělé Ctrl+S/Cmd+S z konzole raději neposílat: jde přes globální obsluhu zkratek hry.
+  `@monaco-editor/react` (`path, keepCurrentModel, onMount, onChange…`). Stav aplikace drží
+  `assistantStateRegistry` / Jotai atomy, klávesové zkratky obsluhují posluchače na `window`/`document`.
+- **Ukládání** (zjištěno ze zdrojáku `onMount`/`onChange` přes React fiber, 2026-12-05):
+  - `onChange` editoru jen aktualizuje script ve stavu aplikace (`updateScripts`), na server nic nepošle.
+    Změna přes `editor.executeEdits` z konzole se proto po obnovení stránky ztratí.
+  - `onMount` registruje `editor.addCommand(KeyMod.CtrlCmd | KeyCode.KeyS, …)`: spustí
+    `editor.action.formatDocument` a pak uloží. `CtrlCmd` = Cmd na Macu, Ctrl jinde.
+    `CtrlCmd+R` uloží a spustí script.
+  - Umělý `keydown` Cmd/Ctrl+S (s `keyCode` 83) na textarea editoru (`document.activeElement`
+    po `editor.focus()`) příkaz spustí a změna přežije obnovení stránky (ověřeno na `__test2`).
+  - Formátování jde při ukládání z konzole vypnout dočasným přepsáním `editor.getAction`,
+    které pro `editor.action.formatDocument` vrátí `null` (příkaz volá `getAction(…)?.run()`).
+  - Pozor: Cmd+S v editoru formátuje dokument. Když ho hráč zmáčkne ve scriptu s knihovnou,
+    formátovač může 1. řádek změnit. Funkčně to nevadí, aktualizace ho příště prostě přepíše.
 - Knihovna na jednom řádku (~20 kB, `dist/knihovna.ts`) funguje: klient ji uloží i spustí
   (ověřeno scriptem `__lib`, 2026-12-05).
-- `dist/aktualizace.js` (verze bez Ctrl+S): záloha se stáhla, ale `__lib2` po obnovení stránky
-  knihovnu neměl. Změna přes `executeEdits` se **sama neuloží**. Ukládání nejspíš potřebuje
-  Ctrl+S nebo jinou akci aplikace – zkoumá se. (Test s `__test2`, kde se poslalo i umělé
-  Ctrl+S/Cmd+S, změnu v záloze zachoval, není ale jisté, jestli mezitím proběhlo obnovení stránky.)
+- `dist/aktualizace.js` bez Ctrl+S: záloha se stáhla, ale změna se neuložila. Opraveno
+  (ukládá se přes Cmd/Ctrl+S, viz výše) – čeká na ověření ve hře.
 
 ## Čeká na ověření
 - Tvar výsledku `target.query()` (TargetInfo) – na něm stojí alias `manual`, `wos`, `ef`.
-  Test: `dist/test-targeting.ts`.
+  Test: `src/actions/test-targeting.ts` (vložit pod knihovnu).
 - Co přesně vrací `getLastCombatantSerial` a `getLastEnemySerial`.
 - Co vrací `journal.waitForTextAny` při nálezu (hledaný text, nebo celý řádek?).
   Při timeoutu vrací `undefined`.
