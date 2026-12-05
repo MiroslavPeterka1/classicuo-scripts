@@ -1,1 +1,0 @@
-player.cast(Spells.Bless);
