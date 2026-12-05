@@ -84,7 +84,7 @@ Cíl: pomocník spuštěný v konzoli prohlížeče, který aktualizuje knihovnu
     ukládání na něm nezávisí.
   - Ověřeno: změna přes `editor.executeEdits` po přepnutí na script kliknutím v seznamu
     obnovení stránky přežije. Malý komentář v `__test2` a `__lib2` i 20 kB řádek v `__test3`
-    (celkem ~180 kB scriptů) přežily, takže limit velikosti to není. Názvy scriptů a klíče
+    (celkem ~181 kB scriptů) přežily, takže do této velikosti ukládání funguje. Názvy scriptů a klíče
     ve stavu souhlasí.
   - Neověřeno: první dvě verze aktualizace změnu `__lib2` neuložily. Jediný zjištěný rozdíl:
     `__lib2` byl v tu chvíli **aktivní script** a aktualizace na něj jen znovu klikla
