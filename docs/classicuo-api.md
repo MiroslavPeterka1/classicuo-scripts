@@ -78,15 +78,21 @@ Cíl: pomocník spuštěný v konzoli prohlížeče, který aktualizuje knihovnu
     `editor.action.formatDocument` a pak uloží. `CtrlCmd` = Cmd na Macu, Ctrl jinde.
     `CtrlCmd+R` uloží a spustí script.
   - Umělý `keydown` Cmd/Ctrl+S (s `keyCode` 83) na textarea editoru (`document.activeElement`
-    po `editor.focus()`) příkaz spustí a změna přežije obnovení stránky (ověřeno na `__test2`).
+    po `editor.focus()`) by měl příkaz spustit. Na `__test2` změna obnovení stránky přežila,
+    na `__lib2` ne – není jisté, že uložení způsobilo právě Cmd+S (viz níže).
   - Formátování jde při ukládání z konzole vypnout dočasným přepsáním `editor.getAction`,
     které pro `editor.action.formatDocument` vrátí `null` (příkaz volá `getAction(…)?.run()`).
   - Pozor: Cmd+S v editoru formátuje dokument. Když ho hráč zmáčkne ve scriptu s knihovnou,
     formátovač může 1. řádek změnit. Funkčně to nevadí, aktualizace ho příště prostě přepíše.
 - Knihovna na jednom řádku (~20 kB, `dist/knihovna.ts`) funguje: klient ji uloží i spustí
   (ověřeno scriptem `__lib`, 2026-12-05).
-- `dist/aktualizace.js` bez Ctrl+S: záloha se stáhla, ale změna se neuložila. Opraveno
-  (ukládá se přes Cmd/Ctrl+S, viz výše) – čeká na ověření ve hře.
+- `dist/aktualizace.js` bez Ctrl+S: záloha se stáhla, ale změna se neuložila.
+- `dist/aktualizace.js` s umělým Cmd+S a Ctrl+S (formátování vypnuté, 500 ms čekání):
+  hlásí „aktualizováno 1: __lib2“, ale po F5 je `__lib2` zase starý. **Nevyřešeno.**
+  Rozdíly proti úspěšnému `__test2`: tam se formátovalo, mezi klávesami bylo 800 ms
+  a do F5 uplynulo hodně času. Podezření: aplikace posílá stav na server se zpožděním
+  (debounce), takže rychlé F5 změnu zahodí. Ověřuje se sledováním požadavků
+  (fetch/XHR/WebSocket/storage) po změně a po Cmd+S.
 
 ## Čeká na ověření
 - Tvar výsledku `target.query()` (TargetInfo) – na něm stojí alias `manual`, `wos`, `ef`.
