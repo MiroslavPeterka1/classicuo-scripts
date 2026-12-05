@@ -88,8 +88,13 @@ Cíl: pomocník spuštěný v konzoli prohlížeče, který aktualizuje knihovnu
     ve stavu souhlasí.
   - Neověřeno: první dvě verze aktualizace změnu `__lib2` neuložily. Jediný zjištěný rozdíl:
     `__lib2` byl v tu chvíli **aktivní script** a aktualizace na něj jen znovu klikla
-    (bez přepnutí). Aktualizace teď proto vždy přepne přes jiný script a změnu ověří přímo
-    ve stavu aplikace.
+    (bez přepnutí). Třetí verze (přepnutí přes jiný script) skončila „nepřepnulo se“:
+    porovnávala model editoru a položku seznamu podle objektu získaného **před** přepnutím.
+    Po přepnutí ale React seznam překreslí a/nebo editor dostane nový objekt modelu,
+    takže staré odkazy neplatí. **Scripty proto vždy identifikovat podle názvu**
+    (`title` položky, `uri.path` modelu) a položku hledat znovu těsně před kliknutím.
+  - Úplný seznam scriptů je ve stavu aplikace (137), modely v editoru nemusí existovat
+    pro všechny (135). Záloha i výběr scriptů pro aktualizaci se proto berou ze stavu.
 - Knihovna na jednom řádku (~20 kB, `dist/knihovna.ts`) funguje: klient ji uloží i spustí
   (ověřeno scriptem `__lib`, 2026-12-05).
 - Monaco bere všechny scripty jako jeden projekt: stejné názvy na nejvyšší úrovni ve dvou
