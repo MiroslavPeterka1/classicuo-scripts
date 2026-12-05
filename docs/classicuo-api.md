@@ -53,6 +53,24 @@ SearchEntity*, SkillLock, Skills, Spells, Virtues`.
 - Journal tedy jako kanál mezi scripty nefunguje. Načíst knihovnu odjinud taky nejde,
   protože není síť. **Knihovna musí být vložená v každém scriptu.**
 
+## Okno Scripting z pohledu prohlížeče (ověřeno v DevTools, 2026-12)
+Cíl: pomocník spuštěný v konzoli prohlížeče, který aktualizuje knihovnu ve všech scriptech.
+- Scripty a nastavení se ukládají **na server k účtu** (přihlášení přes Discord) a synchronizují
+  se mezi počítači. V IndexedDB jsou jen herní soubory (~1,5 GB), scripty tam nehledat.
+- Stránka přepisuje `console.log` (vrací `false`, nic nevypíše). Kód pro konzoli
+  musí výsledek **vracet** (poslední výraz, `await (async () => {…})()`), ne logovat.
+- UI je React + Mantine, okno Scripting je normální HTML (žádný iframe ani shadow DOM).
+- Editor je Monaco, dostupný jako `window.monaco`. Jeden editor
+  (`monaco.editor.getEditors()[0]`) a **model pro každý script**: `file:///<název>.ts`.
+  Načtené jsou všechny modely najednou (135 modelů na 136 položek seznamu).
+- Seznam scriptů: `a.mantine-NavLink-root[title="<název>"]`. Seznam není virtualizovaný,
+  v DOM jsou všechny položky. Kliknutí (pointer/mouse události + `click`) přepne editor
+  na model daného scriptu.
+- Tlačítka okna nemají `title` ani `aria-label`. Tlačítko klávesové zkratky ukazuje text
+  zkratky, nebo `Not bound`.
+- Čeká na ověření: jak se script ukládá (Ctrl+S v Monacu? posluchač na `window`?
+  automaticky při změně?) a jestli se uložení z konzole propíše na server.
+
 ## Čeká na ověření
 - Tvar výsledku `target.query()` (TargetInfo) – na něm stojí alias `manual`, `wos`, `ef`.
   Test: `dist/test-targeting.ts`.
