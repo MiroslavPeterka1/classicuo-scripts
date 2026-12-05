@@ -71,35 +71,31 @@ Cíl: pomocník spuštěný v konzoli prohlížeče, který aktualizuje knihovnu
 - Komponenty kolem editoru: `Scripting()` → `CodeView(files, runStop, script, onChange)` →
   `@monaco-editor/react` (`path, keepCurrentModel, onMount, onChange…`). Stav aplikace drží
   `assistantStateRegistry` / Jotai atomy, klávesové zkratky obsluhují posluchače na `window`/`document`.
-- **Ukládání** (zjištěno ze zdrojáku `onMount`/`onChange` přes React fiber, 2026-12-05):
-  - `onChange` editoru jen aktualizuje script ve stavu aplikace (`updateScripts`), na server nic nepošle.
-    Změna přes `editor.executeEdits` z konzole se proto po obnovení stránky ztratí.
-  - `onMount` registruje `editor.addCommand(KeyMod.CtrlCmd | KeyCode.KeyS, …)`: spustí
-    `editor.action.formatDocument` a pak uloží. `CtrlCmd` = Cmd na Macu, Ctrl jinde.
-    `CtrlCmd+R` uloží a spustí script.
-  - Umělý `keydown` Cmd/Ctrl+S (s `keyCode` 83) na textarea editoru (`document.activeElement`
-    po `editor.focus()`) by měl příkaz spustit. Na `__test2` změna obnovení stránky přežila,
-    na `__lib2` ne – není jisté, že uložení způsobilo právě Cmd+S (viz níže).
-  - Formátování jde při ukládání z konzole vypnout dočasným přepsáním `editor.getAction`,
-    které pro `editor.action.formatDocument` vrátí `null` (příkaz volá `getAction(…)?.run()`).
-  - Pozor: Cmd+S v editoru formátuje dokument. Když ho hráč zmáčkne ve scriptu s knihovnou,
-    formátovač může 1. řádek změnit. Funkčně to nevadí, aktualizace ho příště prostě přepíše.
+- **Ukládání** (zjištěno ze zdrojáku přes React fiber a testy, 2026-12-05):
+  - `onChange` editoru → `CodeView.onChange` → `updateScripts` mění script ve stavu aplikace
+    (`assistantStateRegistry`, mapa `{ [název]: { name, type: 'code', code } }`).
+    Změnu stavu klient sám uloží na server. Jak, z hlavního vlákna vidět není
+    (žádný fetch/XHR/WebSocket/localStorage). Zprávy `vsWorker` do Web Workeru jsou jen
+    jazyková služba TypeScriptu v Monacu, s ukládáním nesouvisí.
+  - Stav jde číst z konzole: komponenta `Scripting` má v hoocích gettery
+    `()=>assistantStateRegistry.get(…)`. Jeden vrací mapu scriptů, jiný název aktivního scriptu.
+  - `onMount` registruje `CtrlCmd+S` (formátuje dokument, pak volá nepovinné `a?.()`)
+    a `CtrlCmd+R` (spustí script). Umělé Cmd+S po změně z konzole nic neposlalo,
+    ukládání na něm nezávisí.
+  - Ověřeno: změna přes `editor.executeEdits` po přepnutí na script kliknutím v seznamu
+    obnovení stránky přežije. Malý komentář v `__test2` a `__lib2` i 20 kB řádek v `__test3`
+    (celkem ~180 kB scriptů) přežily, takže limit velikosti to není. Názvy scriptů a klíče
+    ve stavu souhlasí.
+  - Neověřeno: první dvě verze aktualizace změnu `__lib2` neuložily. Jediný zjištěný rozdíl:
+    `__lib2` byl v tu chvíli **aktivní script** a aktualizace na něj jen znovu klikla
+    (bez přepnutí). Aktualizace teď proto vždy přepne přes jiný script a změnu ověří přímo
+    ve stavu aplikace.
 - Knihovna na jednom řádku (~20 kB, `dist/knihovna.ts`) funguje: klient ji uloží i spustí
   (ověřeno scriptem `__lib`, 2026-12-05).
-- `dist/aktualizace.js` bez Ctrl+S: záloha se stáhla, ale změna se neuložila.
-- `dist/aktualizace.js` s umělým Cmd+S a Ctrl+S (formátování vypnuté): hlásí
-  „aktualizováno 1: __lib2“, ale `__lib2` po F5 (i po 5 min čekání) knihovnu nemá. **Nevyřešeno.**
-- Sledování odesílaných dat (2026-12-05, změna `__test2` přes `executeEdits`):
-  - Hned po změně (0,5 s) odejdou **2 zprávy do Web Workeru** (`Worker.postMessage`, ~370 B)
-    s celým scriptem. Žádný fetch/XHR/WebSocket/localStorage z hlavního vlákna.
-    Na server tedy posílá worker, z hlavního vlákna to vidět není.
-  - Umělé Cmd+S už nic dalšího neposlalo. Cmd+S nejspíš jen formátuje, ukládání je
-    automatické přes `onChange` → `updateScripts` → worker.
-  - Změny `__test2` (malý komentář) obnovení stránky přežijí, 3× ověřeno.
-  - Tedy: malá změna se uloží, změna `__lib2` na ~20 kB ne. `__lib` (~20 kB, vložený ručně)
-    se ale uložil. Podezření: limit celkové velikosti scriptů na serveru (záloha 137 scriptů
-    ~150 kB), nebo nesoulad klíče a `name` u `__lib2` (`updateScripts` mění jen
-    `scripts[script.name]`, jinak nic neudělá).
+- Monaco bere všechny scripty jako jeden projekt: stejné názvy na nejvyšší úrovni ve dvou
+  scriptech editor podtrhne jako „Cannot redeclare block-scoped variable“ (už teď
+  u `man-autoloot`). Jsou to jen chyby v editoru, ne při běhu. U knihovny ve více scriptech
+  se tak objeví všude – zkusit `export {}` (script jako modul)? Neověřeno, jestli to klient spustí.
 
 ## Čeká na ověření
 - Tvar výsledku `target.query()` (TargetInfo) – na něm stojí alias `manual`, `wos`, `ef`.
