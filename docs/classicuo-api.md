@@ -68,8 +68,15 @@ Cíl: pomocník spuštěný v konzoli prohlížeče, který aktualizuje knihovnu
   na model daného scriptu.
 - Tlačítka okna nemají `title` ani `aria-label`. Tlačítko klávesové zkratky ukazuje text
   zkratky, nebo `Not bound`.
-- Čeká na ověření: jak se script ukládá (Ctrl+S v Monacu? posluchač na `window`?
-  automaticky při změně?) a jestli se uložení z konzole propíše na server.
+- Komponenty kolem editoru: `Scripting()` → `CodeView(files, runStop, script, onChange)` →
+  `@monaco-editor/react` (`path, keepCurrentModel, onMount, onChange…`). Změna obsahu modelu
+  (i z konzole přes `editor.executeEdits`) volá `onChange`. Uživatel pozoruje, že se script
+  ukládá při každém stisku klávesy, takže ukládání je nejspíš automatické přes `onChange`.
+  Editor nemá vlastní akci „save“. Stav aplikace drží Jotai atomy (`hotkeysEnabledAtom`,
+  `routerInputsAtom`, `pressedKeysAtom`), klávesové zkratky obsluhují posluchače na `window`/`document`.
+- Umělé Ctrl+S/Cmd+S z konzole raději neposílat: jde přes globální obsluhu zkratek hry.
+- Čeká na ověření: přežije změna z konzole (`executeEdits`) obnovení stránky,
+  tj. propíše se na server?
 
 ## Čeká na ověření
 - Tvar výsledku `target.query()` (TargetInfo) – na něm stojí alias `manual`, `wos`, `ef`.

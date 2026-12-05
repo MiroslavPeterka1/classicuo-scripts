@@ -14,29 +14,41 @@ pro **ClassicUO Web** klienta, shard **Dark Paradise**.
 
 ## Struktura
 ```
-src/lib/        sdílené moduly, spojují se podle abecedy názvu
+src/lib/        knihovna, moduly se spojují podle abecedy názvu
   01-shared.ts    CONFIG, data (svitky, knihy…), utility, journal, odpočty
   02-targeting.ts aliasy cílů (self, lastattack, hover, manual…)
   10-spells.ts    kouzla a svitky
-src/actions/    malé scripty pro klávesové zkratky (obvykle 1 řádek)
-dist/           vygenerované scripty: lib + akce v jednom souboru (needitovat ručně)
-reference/      původní Orion scripty a další staré scripty jako předloha
+src/actions/    ukázkové akce = co se píše pod knihovnu (obvykle 1 řádek), testy test-*.ts
+src/konzole/    šablona kódu pro konzoli prohlížeče (aktualizace.js)
+dist/           vygenerováno buildem, needitovat ručně:
+  knihovna.ts     celá knihovna na JEDNOM řádku se značkou a verzí
+  aktualizace.js  kód pro konzoli: záloha scriptů + výměna 1. řádku za novou knihovnu
+reference/      původní Orion scripty jako předloha (staré ClassicUO scripty: git 5958bf8^:scripts/)
 types/          stub typů pro kontrolu TypeScriptem
 build.mjs       sestavení dist/
+check.mjs       kontrola: knihovna + každá akce ze src/actions (jako ve hře) + syntaxe aktualizace.js
 ```
 
-Příkazy:
+Příkazy (`npm install` jednou předem, build potřebuje TypeScript):
 - `node build.mjs` – sestaví `dist/`
-- `npm run check` – kontrola typů všech `dist/*.ts` (`npm install` jednou předem)
+- `npm run check` – kontrola typů a syntaxe
 
 Po každé změně v `src/` spustit build a check a výsledné `dist/` commitnout.
-Uživatel kopíruje obsah `dist/<akce>.ts` do nového scriptu v ClassicUO a nastaví mu klávesu.
+
+Jak to používá uživatel:
+- Nový script v ClassicUO: 1. řádek = obsah `dist/knihovna.ts`, pod něj akce (např. obsah `src/actions/<akce>.ts`).
+- Po změně knihovny vloží `dist/aktualizace.js` do konzole prohlížeče (F12) s otevřeným oknem
+  Scripting. Kód stáhne zálohu a ve všech scriptech se značkou na 1. řádku vymění knihovnu.
+  Jak to funguje: `docs/classicuo-api.md`, oddíl Okno Scripting.
+- Knihovna nesmí obsahovat víceřádkové template literály (build to hlídá).
+- Akce smí nastavovat `CONFIG.x = …` pod knihovnou; řádek knihovny musí zůstat všude stejný.
 
 ## Omezení ClassicUO Web (ověřeno ve hře)
 - Každý script běží **izolovaně**. `globalThis` se nesdílí, `localStorage` neexistuje.
   Scripty si nemůžou předávat data. Ani přes journal: `sysMsg`/`headMsg` jednoho scriptu
   druhý script nevidí. Síť (`fetch`, `XMLHttpRequest`, `importScripts`) taky není.
-- Script **nemůže spustit jiný script**, proto se knihovny vkládají buildem do každé akce.
+- Script **nemůže spustit jiný script** ani načíst kód odjinud, proto je knihovna na 1. řádku
+  každého scriptu (`dist/knihovna.ts`).
 - Víc scriptů může běžet současně.
 - Opakovaný stisk zkratky běžícího scriptu ho **zastaví** (pokud není zapnuté „Do not interrupt“).
 - Odpočty (`countdown`) blokují script, dokud neskončí. Je to záměr, nahrazují Orion `AddDisplayTimer`.
