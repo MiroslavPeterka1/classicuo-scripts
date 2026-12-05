@@ -95,6 +95,22 @@ Cíl: pomocník spuštěný v konzoli prohlížeče, který aktualizuje knihovnu
     (`title` položky, `uri.path` modelu) a položku hledat znovu těsně před kliknutím.
   - Úplný seznam scriptů je ve stavu aplikace (137), modely v editoru nemusí existovat
     pro všechny (135). Záloha i výběr scriptů pro aktualizaci se proto berou ze stavu.
+- **Podezření na limit velikosti všech scriptů ~200 kB** (2026-12-05, neověřeno):
+  4. verze aktualizace změnu `__lib2` ve stavu aplikace potvrdila, ale po F5 byla pryč.
+  Stav (JSON mapy scriptů) by tím vzrostl ze 181 168 B na 200 837 B (UTF-8). Uložený
+  maximální stav zatím 181 168 B (s 20kB testovacím řádkem v `__test3`). Limit by tedy
+  ležel mezi 181 a 201 kB, nejspíš 200 000 B. Ověření: smazat testovací řádek v `__test3`
+  (~161 kB) a zopakovat aktualizaci (~181 kB).
+  Pokud platí, knihovna (~20 kB, bez typů ~17 kB) se vejde jen do pár scriptů.
+  Ostatní scripty hráče mají ~141 kB.
+- **Sdílený stav mezi scripty – kandidáti** (podle oficiální dokumentace, neověřeno ve hře):
+  - `ignoreList` (`values: number[]`, `add/remove/contains/clear/replace`). Dokumentace
+    u `clear()` píše „cross-script“, tedy jeden seznam pro všechny scripty.
+  - `worldMap.markers` (`addMarker({ name, x, y, color?, mapId?, zoomLevel? })`,
+    `removeMarker(název)`, `removeAllMarkers()`). Značky na mapě jsou nejspíš společné pro klienta.
+  - Kdyby fungovaly, šel by původní nápad: jeden hlavní script s knihovnou běžící na pozadí
+    a malé scripty na klávesy, které jen pošlou povel. Test: `src/actions/test-kanal2-*.ts`
+    (vkládat bez knihovny).
 - Knihovna na jednom řádku (~20 kB, `dist/knihovna.ts`) funguje: klient ji uloží i spustí
   (ověřeno scriptem `__lib`, 2026-12-05).
 - Monaco bere všechny scripty jako jeden projekt: stejné názvy na nejvyšší úrovni ve dvou
