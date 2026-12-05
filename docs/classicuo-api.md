@@ -87,12 +87,19 @@ Cíl: pomocník spuštěný v konzoli prohlížeče, který aktualizuje knihovnu
 - Knihovna na jednom řádku (~20 kB, `dist/knihovna.ts`) funguje: klient ji uloží i spustí
   (ověřeno scriptem `__lib`, 2026-12-05).
 - `dist/aktualizace.js` bez Ctrl+S: záloha se stáhla, ale změna se neuložila.
-- `dist/aktualizace.js` s umělým Cmd+S a Ctrl+S (formátování vypnuté, 500 ms čekání):
-  hlásí „aktualizováno 1: __lib2“, ale po F5 je `__lib2` zase starý. **Nevyřešeno.**
-  Rozdíly proti úspěšnému `__test2`: tam se formátovalo, mezi klávesami bylo 800 ms
-  a do F5 uplynulo hodně času. Podezření: aplikace posílá stav na server se zpožděním
-  (debounce), takže rychlé F5 změnu zahodí. Ověřuje se sledováním požadavků
-  (fetch/XHR/WebSocket/storage) po změně a po Cmd+S.
+- `dist/aktualizace.js` s umělým Cmd+S a Ctrl+S (formátování vypnuté): hlásí
+  „aktualizováno 1: __lib2“, ale `__lib2` po F5 (i po 5 min čekání) knihovnu nemá. **Nevyřešeno.**
+- Sledování odesílaných dat (2026-12-05, změna `__test2` přes `executeEdits`):
+  - Hned po změně (0,5 s) odejdou **2 zprávy do Web Workeru** (`Worker.postMessage`, ~370 B)
+    s celým scriptem. Žádný fetch/XHR/WebSocket/localStorage z hlavního vlákna.
+    Na server tedy posílá worker, z hlavního vlákna to vidět není.
+  - Umělé Cmd+S už nic dalšího neposlalo. Cmd+S nejspíš jen formátuje, ukládání je
+    automatické přes `onChange` → `updateScripts` → worker.
+  - Změny `__test2` (malý komentář) obnovení stránky přežijí, 3× ověřeno.
+  - Tedy: malá změna se uloží, změna `__lib2` na ~20 kB ne. `__lib` (~20 kB, vložený ručně)
+    se ale uložil. Podezření: limit celkové velikosti scriptů na serveru (záloha 137 scriptů
+    ~150 kB), nebo nesoulad klíče a `name` u `__lib2` (`updateScripts` mění jen
+    `scripts[script.name]`, jinak nic neudělá).
 
 ## Čeká na ověření
 - Tvar výsledku `target.query()` (TargetInfo) – na něm stojí alias `manual`, `wos`, `ef`.
