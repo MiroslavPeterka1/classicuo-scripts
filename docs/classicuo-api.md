@@ -32,13 +32,30 @@ waitForItemInContainer, getRecentSounds, playerGetHunger …`
 - `client.selectEntity` mění aktuální cíl klienta, proto se pro hledání používá `findAllMobilesOfType`/`getMobiles`.
 - Pathfinding není, chůze přes `player.walk(direction)` po krocích (viz mining script).
 
+## Prostředí scriptu (ověřeno `test-prostredi`, 2026-12)
+Script běží v izolovaném JS enginu (podle `InternalError` v globálech nejspíš QuickJS),
+každý script ve vlastním kontextu. `globalThis` obsahuje jen standardní JS a herní API:
+`console, client, player, journal, target, ignoreList, popupMenu, prompt, worldMap,
+sleep, log, exit`, třídy `GameObject, Entity, Mobile, Player, Item, Gump, Journal, Target…`
+a enumy `Abilities, BuffDebuffs, Constant, Directions, Layers, MessageType, Notorieties,
+SearchEntity*, SkillLock, Skills, Spells, Virtues`.
+- **Není:** `importScripts`, `XMLHttpRequest`, `fetch`, `WebSocket`, `BroadcastChannel`,
+  `postMessage`, `localStorage`, `indexedDB`, `setTimeout`, `queueMicrotask`, `window`,
+  `document`, `location`, `require`. Žádná síť ani úložiště.
+- **Je:** `eval` a `new Function` fungují, `Promise` existuje (bez časovačů prakticky k ničemu),
+  `SharedArrayBuffer` existuje (ale jen v rámci jednoho scriptu).
+- `client.processMacro` a `client.executeCommand` existují jako funkce, parametry neznámé.
+
+## Komunikace mezi scripty (ověřeno `test-kanal-*`, 2026-12)
+- Script vidí ve svém journalu vlastní `client.sysMsg` i `client.headMsg`.
+- Výpisy `sysMsg`/`headMsg` **jiného** scriptu ve svém journalu nevidí.
+  Journal je pro klientské výpisy oddělený pro každý script, sdílené jsou jen zprávy ze serveru.
+- Journal tedy jako kanál mezi scripty nefunguje. Načíst knihovnu odjinud taky nejde,
+  protože není síť. **Knihovna musí být vložená v každém scriptu.**
+
 ## Čeká na ověření
 - Tvar výsledku `target.query()` (TargetInfo) – na něm stojí alias `manual`, `wos`, `ef`.
   Test: `dist/test-targeting.ts`.
 - Co přesně vrací `getLastCombatantSerial` a `getLastEnemySerial`.
-- Sdílení kódu mezi scripty (cíl: jeden hlavní script + malé scripty na klávesy).
-  Oficiální dokumentace o importu, sdílení ani událostech nic neříká.
-  - Načtení knihovny z URL (`importScripts`, `XMLHttpRequest`, `eval`/`Function`): test `dist/test-prostredi.ts`.
-  - Journal jako kanál mezi scripty (vidí script `sysMsg`/`headMsg` jiného scriptu?
-    co vrací `waitForTextAny` – hledaný text, nebo celý řádek?): `dist/test-kanal-prijem.ts`
-    + `dist/test-kanal-odeslani.ts`.
+- Co vrací `journal.waitForTextAny` při nálezu (hledaný text, nebo celý řádek?).
+  Při timeoutu vrací `undefined`.

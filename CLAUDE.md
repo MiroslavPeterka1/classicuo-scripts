@@ -34,7 +34,8 @@ Uživatel kopíruje obsah `dist/<akce>.ts` do nového scriptu v ClassicUO a nast
 
 ## Omezení ClassicUO Web (ověřeno ve hře)
 - Každý script běží **izolovaně**. `globalThis` se nesdílí, `localStorage` neexistuje.
-  Scripty si nemůžou předávat data.
+  Scripty si nemůžou předávat data. Ani přes journal: `sysMsg`/`headMsg` jednoho scriptu
+  druhý script nevidí. Síť (`fetch`, `XMLHttpRequest`, `importScripts`) taky není.
 - Script **nemůže spustit jiný script**, proto se knihovny vkládají buildem do každé akce.
 - Víc scriptů může běžet současně.
 - Opakovaný stisk zkratky běžícího scriptu ho **zastaví** (pokud není zapnuté „Do not interrupt“).
