@@ -71,12 +71,17 @@ Cíl: pomocník spuštěný v konzoli prohlížeče, který aktualizuje knihovnu
 - Komponenty kolem editoru: `Scripting()` → `CodeView(files, runStop, script, onChange)` →
   `@monaco-editor/react` (`path, keepCurrentModel, onMount, onChange…`). Změna obsahu modelu
   (i z konzole přes `editor.executeEdits`) volá `onChange`. Uživatel pozoruje, že se script
-  ukládá při každém stisku klávesy, takže ukládání je nejspíš automatické přes `onChange`.
+  ukládá při každém stisku klávesy. Změna z konzole se ale sama neuloží (viz níže),
+  takže ukládání nejspíš nevisí jen na `onChange`.
   Editor nemá vlastní akci „save“. Stav aplikace drží Jotai atomy (`hotkeysEnabledAtom`,
   `routerInputsAtom`, `pressedKeysAtom`), klávesové zkratky obsluhují posluchače na `window`/`document`.
 - Umělé Ctrl+S/Cmd+S z konzole raději neposílat: jde přes globální obsluhu zkratek hry.
-- Čeká na ověření: přežije změna z konzole (`executeEdits`) obnovení stránky,
-  tj. propíše se na server?
+- Knihovna na jednom řádku (~20 kB, `dist/knihovna.ts`) funguje: klient ji uloží i spustí
+  (ověřeno scriptem `__lib`, 2026-12-05).
+- `dist/aktualizace.js` (verze bez Ctrl+S): záloha se stáhla, ale `__lib2` po obnovení stránky
+  knihovnu neměl. Změna přes `executeEdits` se **sama neuloží**. Ukládání nejspíš potřebuje
+  Ctrl+S nebo jinou akci aplikace – zkoumá se. (Test s `__test2`, kde se poslalo i umělé
+  Ctrl+S/Cmd+S, změnu v záloze zachoval, není ale jisté, jestli mezitím proběhlo obnovení stránky.)
 
 ## Čeká na ověření
 - Tvar výsledku `target.query()` (TargetInfo) – na něm stojí alias `manual`, `wos`, `ef`.
