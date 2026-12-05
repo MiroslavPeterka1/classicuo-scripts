@@ -36,3 +36,9 @@ waitForItemInContainer, getRecentSounds, playerGetHunger …`
 - Tvar výsledku `target.query()` (TargetInfo) – na něm stojí alias `manual`, `wos`, `ef`.
   Test: `dist/test-targeting.ts`.
 - Co přesně vrací `getLastCombatantSerial` a `getLastEnemySerial`.
+- Sdílení kódu mezi scripty (cíl: jeden hlavní script + malé scripty na klávesy).
+  Oficiální dokumentace o importu, sdílení ani událostech nic neříká.
+  - Načtení knihovny z URL (`importScripts`, `XMLHttpRequest`, `eval`/`Function`): test `dist/test-prostredi.ts`.
+  - Journal jako kanál mezi scripty (vidí script `sysMsg`/`headMsg` jiného scriptu?
+    co vrací `waitForTextAny` – hledaný text, nebo celý řádek?): `dist/test-kanal-prijem.ts`
+    + `dist/test-kanal-odeslani.ts`.
